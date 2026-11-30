@@ -35,3 +35,27 @@ resource "aws_route_table_association" "my_link" {
   subnet_id      = aws_subnet.my_subnet.id
   route_table_id = aws_route_table.my_route_table.id
 }
+
+#amali 11 berkumpulan
+resource "aws_subnet" "private_subnet" {
+  vpc_id            = aws_vpc.my_vpc.id
+  cidr_block        = "10.20.2.0/24"
+  availability_zone = aws_subnet.my_subnet.availability_zone
+
+  tags = {
+    Name = "tf-subnet-private"
+  }
+}
+
+resource "aws_route_table" "private_rt" {
+  vpc_id = aws_vpc.my_vpc.id
+
+  tags = {
+    Name = "tf-rt-private"
+  }
+}
+
+resource "aws_route_table_association" "private_link" {
+  subnet_id      = aws_subnet.private_subnet.id
+  route_table_id = aws_route_table.private_rt.id
+}
