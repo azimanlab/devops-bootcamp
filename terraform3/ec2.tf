@@ -12,6 +12,11 @@ data "aws_iam_instance_profile" "my_ssm_profile" {
   name = "EC2-SSM-Role"
 }
 
+#amali 8 berkumpulan
+data "aws_ssm_parameter" "token" {
+  name = "/devops-bootcamp-2026/tunnel-token"
+}
+
 # < bersambung
 module "my_server_public" {
   source  = "terraform-aws-modules/ec2-instance/aws"
@@ -29,5 +34,19 @@ module "my_server_public" {
   tags      = { Name = "tf-server-public" }
 }
 
-#amali 11 berkumpulan
+#amali  berkumpulan add private server
+module "my_server_private" {
+  source  = "terraform-aws-modules/ec2-instance/aws"
+  version = "~> 6.0"
 
+  name                 = "tf-server-private"
+  ami                  = data.aws_ami.my_ami.id
+  instance_type        = "t3.micro"
+  subnet_id            = module.my_vpc.private_subnets[0]
+  iam_instance_profile = data.aws_iam_instance_profile.my_ssm_profile.name
+
+  user_data = templatefile("userdata-tunnel.sh", {
+    tunnel_token = data.aws_ssm_parameter.token.value
+  })
+  tags = { Name = "tf-server-private" }
+}
