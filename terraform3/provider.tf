@@ -6,7 +6,7 @@ terraform {
       version = "~> 6.0"
     }
   }
-    backend "s3" {
+  backend "s3" {
     bucket       = "bootcamp2026aziman-964291632888-ap-southeast-1-an"
     key          = "terraform3/terraform.tfstate"
     region       = "ap-southeast-1"
