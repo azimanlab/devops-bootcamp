@@ -1,0 +1,21 @@
+terraform {
+  required_version = ">= 1.15"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.74"
+    }
+  }
+
+  backend "s3" {
+    bucket       = "bootcamp2026aziman-964291632888-ap-southeast-1-an"
+    key          = "terraform5/terraform.tfstate"
+    region       = "ap-southeast-1"
+    use_lockfile = true
+  }
+}
+
+provider "aws" {
+  region = "ap-southeast-1"
+}
