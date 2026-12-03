@@ -5,96 +5,422 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Aziman — DevOps Bootcamp 2026</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #050816;
+      --surface: rgba(13, 19, 38, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
+      --cyan: #22d3ee;
+      --indigo: #6366f1;
+      --pink: #ec4899;
+      --mint: #34d399;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
     body {
       min-height: 100vh;
       display: grid;
       place-items: center;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: radial-gradient(circle at top, #1e293b, #0f172a 70%);
-      color: #e2e8f0;
       padding: 24px;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      position: relative;
+      perspective: 1000px;
+    }
+
+    /* Futuristic cyber-grid & ambient aurora background */
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      background-image:
+        linear-gradient(rgba(34, 211, 238, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.06) 1px, transparent 1px);
+      background-size: 42px 42px;
+      -webkit-mask-image: radial-gradient(circle at center, #000 35%, transparent 80%);
+      mask-image: radial-gradient(circle at center, #000 35%, transparent 80%);
+    }
+
+    body::after {
+      background:
+        radial-gradient(circle at 22% 20%, rgba(99, 102, 241, 0.28), transparent 40%),
+        radial-gradient(circle at 80% 78%, rgba(236, 72, 153, 0.22), transparent 42%),
+        radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.12), transparent 55%);
+      filter: blur(18px);
+    }
+
+    /* Page-load entrance wrapper (kept separate from hover/3D tilt transform) */
+    .stage {
+      width: min(390px, 100%);
+      perspective: 1000px;
+      animation: fadeIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+      z-index: 1;
+    }
+
+    /* Card wrapper with holographic gradient rim */
+    .card-shell {
+      position: relative;
+      width: 100%;
+      padding: 1.5px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.65), rgba(99, 102, 241, 0.35) 50%, rgba(236, 72, 153, 0.65));
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.6),
+        0 0 40px rgba(99, 102, 241, 0.18);
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+      transform-style: preserve-3d;
+    }
+
+    .card-shell:hover {
+      transform: translateY(-8px);
+      box-shadow:
+        0 32px 75px rgba(0, 0, 0, 0.72),
+        0 0 55px rgba(34, 211, 238, 0.28),
+        0 0 30px rgba(236, 72, 153, 0.18);
     }
 
     .card {
-      width: min(360px, 100%);
-      padding: 40px 32px;
+      position: relative;
+      padding: 28px 26px 24px;
+      border-radius: 24.5px;
+      background: var(--surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      overflow: hidden;
       text-align: center;
-      border-radius: 24px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-      animation: fadeIn 0.9s ease-out both;
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
 
-    .card:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 28px 55px rgba(0, 0, 0, 0.5);
+    /* Cursor-tracked holographic spotlight */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        320px circle at var(--mx, 50%) var(--my, 20%),
+        rgba(34, 211, 238, 0.16),
+        transparent 60%
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .card-shell:hover .card::before {
+      opacity: 1;
+    }
+
+    /* Subtle diagonal light sheen on hover */
+    .card::after {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -130%;
+      width: 70%;
+      height: 220%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+      transform: rotate(24deg);
+      transition: left 0.75s ease;
+      pointer-events: none;
+    }
+
+    .card-shell:hover .card::after {
+      left: 145%;
+    }
+
+    /* HUD Top Bar */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--mint);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 10px var(--mint);
+      animation: blink 2s ease-in-out infinite;
+    }
+
+    /* Orbiting Futuristic Avatar */
+    .avatar-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 18px;
+      display: grid;
+      place-items: center;
+    }
+
+    .avatar-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: conic-gradient(from 0deg, var(--cyan), var(--indigo), var(--pink), transparent 72%, var(--cyan));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: spin 6s linear infinite;
     }
 
     .avatar {
-      width: 84px;
-      height: 84px;
-      margin: 0 auto 20px;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
       display: grid;
       place-items: center;
       font-size: 2rem;
-      font-weight: 700;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      font-weight: 800;
       color: #fff;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1 55%, #ec4899);
+      box-shadow:
+        inset 0 2px 10px rgba(255, 255, 255, 0.35),
+        0 0 26px rgba(99, 102, 241, 0.45);
+    }
+
+    /* Pulsing Gradient Badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fff;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo) 50%, var(--pink));
+      background-size: 200% 200%;
+      animation: softPulse 2.6s ease-in-out infinite, gradientShift 5s ease infinite;
     }
 
     h1 {
-      font-size: 1.6rem;
-      font-weight: 650;
-      letter-spacing: 0.3px;
+      font-size: 1.95rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #ffffff 20%, #bae6fd 65%, #e0e7ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
 
-    .cohort {
-      margin-top: 6px;
-      font-size: 0.9rem;
-      color: #94a3b8;
-    }
-
-    .badge {
-      display: inline-block;
-      margin-top: 20px;
-      padding: 8px 20px;
-      border-radius: 999px;
+    .handle {
+      margin-top: 4px;
+      font-family: var(--mono);
       font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: #fff;
-      background: linear-gradient(135deg, #ec4899, #8b5cf6);
-      animation: pulse 2.4s ease-in-out infinite;
+      color: var(--cyan);
+      opacity: 0.85;
     }
+
+    /* Futuristic Info Grid */
+    .meta-grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .meta-tile {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .meta-tile:hover {
+      border-color: rgba(34, 211, 238, 0.4);
+      background: rgba(34, 211, 238, 0.06);
+    }
+
+    .meta-label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .meta-value {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Cyber Footer Strip */
+    .hud-footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 14px;
+    }
+
+    .bars span {
+      width: 3px;
+      border-radius: 2px;
+      background: linear-gradient(to top, var(--indigo), var(--cyan));
+    }
+
+    .bars span:nth-child(1) { height: 6px; }
+    .bars span:nth-child(2) { height: 11px; }
+    .bars span:nth-child(3) { height: 14px; }
+    .bars span:nth-child(4) { height: 9px; }
+    .bars span:nth-child(5) { height: 13px; }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(16px); }
-      to   { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
 
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.45); }
-      50%      { box-shadow: 0 0 0 12px rgba(139, 92, 246, 0); }
+    @keyframes softPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.55), 0 0 18px rgba(34, 211, 238, 0.25);
+      }
+      50% {
+        transform: scale(1.03);
+        box-shadow: 0 0 0 11px rgba(99, 102, 241, 0), 0 0 26px rgba(236, 72, 153, 0.4);
+      }
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .card, .badge { animation: none; }
-      .card:hover { transform: none; }
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .card-shell:hover {
+        transform: none !important;
+      }
     }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="avatar">A</div>
-    <h1>Aziman</h1>
-    <p class="cohort">Cohort 2026 · DevOps Bootcamp</p>
-    <span class="badge">DevOps Engineer</span>
-  </main>
+  <div class="stage">
+    <main class="card-shell" id="cardShell">
+      <section class="card" id="card">
+        <header class="hud-top">
+          <span>ID // DOB-2026</span>
+          <span class="status"><span class="status-dot"></span>ACTIVE</span>
+        </header>
+
+        <div class="avatar-wrap" aria-hidden="true">
+          <div class="avatar-ring"></div>
+          <div class="avatar">A</div>
+        </div>
+
+        <span class="badge">DevOps Bootcamp 2026</span>
+        <h1>Aziman</h1>
+        <p class="handle">@aziman.devops</p>
+
+        <div class="meta-grid">
+          <div class="meta-tile">
+            <span class="meta-label">Cohort</span>
+            <span class="meta-value">Cohort 2026</span>
+          </div>
+          <div class="meta-tile">
+            <span class="meta-label">Role</span>
+            <span class="meta-value">DevOps Engineer</span>
+          </div>
+        </div>
+
+        <footer class="hud-footer">
+          <span>VERIFIED STUDENT PASS</span>
+          <span class="bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const shell = document.getElementById("cardShell");
+    const card = document.getElementById("card");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!reducedMotion) {
+      shell.addEventListener("mousemove", (e) => {
+        const rect = shell.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const rotateY = ((x / rect.width) - 0.5) * 10;
+        const rotateX = ((y / rect.height) - 0.5) * -10;
+
+        card.style.setProperty("--mx", `${x}px`);
+        card.style.setProperty("--my", `${y}px`);
+        shell.style.transform = `translateY(-8px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+      });
+
+      shell.addEventListener("mouseleave", () => {
+        shell.style.transform = "";
+      });
+    }
+  </script>
 </body>
 </html>
