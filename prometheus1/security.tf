@@ -46,3 +46,4 @@ module "my_sg" {
 data "http" "myip" {
   url = "https://ipv4.icanhazip.com"
 }
+#prometheus1 amali and lab
