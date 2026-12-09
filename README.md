@@ -7,7 +7,7 @@
 
 ## English Guide
 
-A structured, step-by-step documentation of everything I am learning in **DevOps Bootcamp 2026** — progressing from Git fundamentals and AWS CLI to container optimization with Docker, Infrastructure as Code (IaC) with Terraform, and configuration management with Ansible.
+A structured, step-by-step documentation of everything I am learning in **DevOps Bootcamp 2026** — progressing from Git fundamentals and AWS CLI to container optimization with Docker, Infrastructure as Code (IaC) with Terraform, configuration management with Ansible, and monitoring & observability with Prometheus and Grafana.
 
 ### Learning Roadmap (Step-by-Step)
 
@@ -18,6 +18,7 @@ A structured, step-by-step documentation of everything I am learning in **DevOps
 | **3** | **Docker & Optimization** | [`docker2/`](docker2/) | Multi-stage `Dockerfile`, Alpine images, reducing image size |
 | **4** | **Infrastructure as Code (Terraform)** | [`terraform1/`](terraform1/) – [`terraform5/`](terraform5/) | VPC networking, S3 remote state, modules, NAT Gateway, SSM, Cloudflare Tunnel, Docker Compose deployment |
 | **5** | **Configuration Management (Ansible)** | [`ansible1/`](ansible1/), [`ansible2/`](ansible2/) | Terraform-generated inventory, playbooks, Jinja2 templates, variables, handlers, EBS disk expansion |
+| **6** | **Monitoring & Observability (Prometheus & Grafana)** | [`prometheus1/`](prometheus1/), [`grafana1/`](grafana1/) | Ansible Galaxy roles, `node_exporter`, Prometheus scraping, gauge & counter metrics, containerized Prometheus + Grafana stack |
 
 ### Repository Structure
 
@@ -35,7 +36,9 @@ devops-bootcamp/
 ├── terraform4/               # Terraform 4: Static web page (Student Pass card)
 ├── terraform5/               # Terraform 5: Rackula app on AWS (IAM + Docker Compose + SSM port forward)
 ├── ansible1/                 # Ansible 1: 3-node Terraform fleet + dynamic inventory + Nginx playbook
-└── ansible2/                 # Ansible 2: Jinja2 templates, vars, handlers & EBS disk resize playbook
+├── ansible2/                 # Ansible 2: Jinja2 templates, vars, handlers & EBS disk resize playbook
+├── prometheus1/              # Prometheus 1: Ansible Galaxy Prometheus & node_exporter metrics scraping
+└── grafana1/                 # Grafana 1: Prometheus + Grafana Docker Compose stack deployed via Ansible
 ```
 
 ---
@@ -178,18 +181,58 @@ ansible-playbook playbook-web.yaml    # configure Nginx & deploy web page
 terraform destroy
 ```
 
+---
+
+#### Topic 6: Monitoring & Observability (Prometheus & Grafana)
+
+**What I learned:** Deploying host-level metrics collection with `node_exporter`, configuring Prometheus scrape targets using Ansible Galaxy roles, exploring gauge and counter metric graphs, and running a persistent containerized Prometheus + Grafana monitoring stack via Docker Compose and Ansible.
+
+- **Step 6.1 — Prometheus & `node_exporter` via Ansible Galaxy ([`prometheus1/`](prometheus1/))**
+  - [`prometheus1/security.tf`](prometheus1/security.tf) — Extends the security group with Prometheus (`9090`, restricted to your public IP `/32`) and `node_exporter` (`9100`) ingress alongside HTTP (`80`) and SSH (`22`).
+  - [`prometheus1/outputs.tf`](prometheus1/outputs.tf) — Outputs both public and **private IPs** (`node1_private_ip`–`node3_private_ip`) so Prometheus can scrape exporter targets over internal VPC networking.
+  - [`prometheus1/playbook-exporter.yaml`](prometheus1/playbook-exporter.yaml) — Installs `node_exporter` on all 3 nodes using the Ansible Galaxy role `prometheus.prometheus.node_exporter`.
+  - [`prometheus1/playbook-prometheus.yaml`](prometheus1/playbook-prometheus.yaml) — Installs Prometheus on `node1` via `prometheus.prometheus.prometheus` and configures `prometheus_scrape_configs` for self-monitoring (`localhost:9090`) and `node_exporter` targets (`:9100`) to inspect gauge and counter graphs.
+
+- **Step 6.2 — Containerized Prometheus + Grafana Stack ([`grafana1/`](grafana1/))**
+  - [`grafana1/provider.tf`](grafana1/provider.tf) — Uses a dedicated S3 remote state key (`grafana/terraform.tfstate`).
+  - [`grafana1/ec2.tf`](grafana1/ec2.tf) — Upgrades `node1` (monitoring server) to `t3.small` (`16 GB` root volume) while keeping `node2` and `node3` as `t3.micro`.
+  - [`grafana1/security.tf`](grafana1/security.tf) — Adds Grafana UI ingress on TCP port `3000` restricted to your public IP (`/32`).
+  - [`grafana1/prometheus.yaml`](grafana1/prometheus.yaml) — Prometheus configuration (`scrape_interval: 15s`) targeting `localhost:9090` and private `node_exporter` endpoints (`:9100`).
+  - [`grafana1/compose.yaml`](grafana1/compose.yaml) — Defines the Docker Compose stack with `prom/prometheus` (port `9090`, bind-mounting `./prometheus.yaml`) and `grafana/grafana` (port `3000`, persistent named volume `grafana-data:/var/lib/grafana`), both set to `restart: unless-stopped`.
+  - [`grafana1/playbook-stack.yaml`](grafana1/playbook-stack.yaml) — Installs Docker on `node1` via the Ansible Galaxy role `geerlingguy.docker` (adding `ubuntu` to `docker_users`), prepares `/opt/monitoring`, copies `prometheus.yaml` and `compose.yaml`, and starts the stack with `docker compose up -d`.
+  - [`grafana1/playbook-exporter.yaml`](grafana1/playbook-exporter.yaml) — Installs `node_exporter` across all nodes via `prometheus.prometheus.node_exporter`.
+
+```bash
+# Install required Ansible Galaxy collection & role
+ansible-galaxy collection install prometheus.prometheus
+ansible-galaxy role install geerlingguy.docker
+
+# Step 6.1 — Prometheus + node_exporter (prometheus1/)
+cd prometheus1
+terraform init && terraform apply
+ansible-playbook playbook-exporter.yaml
+ansible-playbook playbook-prometheus.yaml
+
+# Step 6.2 — Prometheus + Grafana Docker Compose stack (grafana1/)
+cd ../grafana1
+terraform init && terraform apply
+ansible-playbook playbook-exporter.yaml
+ansible-playbook playbook-stack.yaml
+```
+
 ### Prerequisites & Tools Used
 - **Git** — Version control & GitHub collaboration
 - **AWS CLI** + **Session Manager Plugin** — AWS management & keyless SSM access
 - **Docker** & **Docker Compose** — Container builds & multi-container stacks
 - **Terraform (`>= 1.15`)** — Declarative AWS provisioning (`ap-southeast-1`)
-- **Ansible** + **SSH key (`~/.ssh/id_ed25519`)** — Multi-node configuration management
+- **Ansible** + **Ansible Galaxy** + **SSH key (`~/.ssh/id_ed25519`)** — Multi-node configuration management & community roles (`prometheus.prometheus`, `geerlingguy.docker`)
+- **Prometheus & Grafana** — Metrics collection (`node_exporter`), PromQL graphing, and observability dashboards
 
 ---
 
 ## Panduan Bahasa Melayu
 
-Dokumentasi pembelajaran langkah demi langkah bagi semua topik dan amali dalam **DevOps Bootcamp 2026** — bermula daripada asas Git dan AWS CLI, pengoptimuman kontena dengan Docker, *Infrastructure as Code* (IaC) menggunakan Terraform, sehingga pengurusan konfigurasi pelayan secara automatik menggunakan Ansible.
+Dokumentasi pembelajaran langkah demi langkah bagi semua topik dan amali dalam **DevOps Bootcamp 2026** — bermula daripada asas Git dan AWS CLI, pengoptimuman kontena dengan Docker, *Infrastructure as Code* (IaC) menggunakan Terraform, pengurusan konfigurasi pelayan secara automatik dengan Ansible, sehingga pemantauan dan kebolehcerapan (*observability*) menggunakan Prometheus dan Grafana.
 
 ### Pelan Pembelajaran (Langkah demi Langkah)
 
@@ -200,6 +243,7 @@ Dokumentasi pembelajaran langkah demi langkah bagi semua topik dan amali dalam *
 | **3** | **Docker & Pengoptimuman Imej** | [`docker2/`](docker2/) | `Dockerfile` berbilang peringkat (*multi-stage*), imej Alpine, mengecilkan saiz imej |
 | **4** | **Infrastructure as Code (Terraform)** | [`terraform1/`](terraform1/) – [`terraform5/`](terraform5/) | Rangkaian VPC, *remote state* S3, modul Terraform, NAT Gateway, SSM, Cloudflare Tunnel, Docker Compose |
 | **5** | **Pengurusan Konfigurasi (Ansible)** | [`ansible1/`](ansible1/), [`ansible2/`](ansible2/) | Penjanaan `inventory.ini` daripada Terraform, playbook, templat Jinja2, pemboleh ubah, handler, pembesaran cakera EBS |
+| **6** | **Pemantauan & Kebolehcerapan (Prometheus & Grafana)** | [`prometheus1/`](prometheus1/), [`grafana1/`](grafana1/) | Peranan Ansible Galaxy, `node_exporter`, *scraping* Prometheus, graf *gauge* & *counter*, tindanan kontena Prometheus + Grafana |
 
 ### Struktur Repositori
 
@@ -217,7 +261,9 @@ devops-bootcamp/
 ├── terraform4/               # Terraform 4: Halaman web statik (Kad Pelajar Bootcamp)
 ├── terraform5/               # Terraform 5: Aplikasi Rackula di AWS (IAM + Docker Compose + SSM port forward)
 ├── ansible1/                 # Ansible 1: 3 nod EC2 melalui Terraform + inventori dinamik + playbook Nginx
-└── ansible2/                 # Ansible 2: Templat Jinja2, variabel, handler & playbook besarkan cakera EBS
+├── ansible2/                 # Ansible 2: Templat Jinja2, variabel, handler & playbook besarkan cakera EBS
+├── prometheus1/              # Prometheus 1: Pemasangan Prometheus & node_exporter melalui Ansible Galaxy
+└── grafana1/                 # Grafana 1: Tindanan Docker Compose Prometheus + Grafana menerusi Ansible
 ```
 
 ---
@@ -360,9 +406,49 @@ ansible-playbook playbook-web.yaml    # konfigurasi Nginx & pasang laman web
 terraform destroy
 ```
 
+---
+
+#### Topik 6: Pemantauan & Kebolehcerapan (Prometheus & Grafana)
+
+**Apa yang dipelajari:** Memasang pengumpul metrik pelayan dengan `node_exporter`, mengkonfigurasi sasaran *scrape* Prometheus menggunakan peranan (*role*) Ansible Galaxy, menganalisis graf metrik jenis *gauge* dan *counter*, serta menjalankan tindanan pemantauan Prometheus + Grafana berkontena secara kekal menggunakan Docker Compose dan Ansible.
+
+- **Langkah 6.1 — Prometheus & `node_exporter` melalui Ansible Galaxy ([`prometheus1/`](prometheus1/))**
+  - [`prometheus1/security.tf`](prometheus1/security.tf) — Menambah peraturan trafik masuk untuk Prometheus (`9090`, dihadkan kepada IP awam anda `/32`) dan `node_exporter` (`9100`) selain HTTP (`80`) dan SSH (`22`).
+  - [`prometheus1/outputs.tf`](prometheus1/outputs.tf) — Memaparkan IP awam dan **IP peribadi** (`node1_private_ip`–`node3_private_ip`) supaya Prometheus dapat mengumpul metrik melalui rangkaian dalaman VPC.
+  - [`prometheus1/playbook-exporter.yaml`](prometheus1/playbook-exporter.yaml) — Memasang `node_exporter` pada ketiga-tiga nod menggunakan peranan Ansible Galaxy `prometheus.prometheus.node_exporter`.
+  - [`prometheus1/playbook-prometheus.yaml`](prometheus1/playbook-prometheus.yaml) — Memasang Prometheus pada `node1` melalui `prometheus.prometheus.prometheus` serta menetapkan `prometheus_scrape_configs` bagi memantau Prometheus sendiri (`localhost:9090`) dan sasaran `node_exporter` (`:9100`) untuk melihat graf *gauge* dan *counter*.
+
+- **Langkah 6.2 — Tindanan Kontena Prometheus + Grafana ([`grafana1/`](grafana1/))**
+  - [`grafana1/provider.tf`](grafana1/provider.tf) — Menggunakan kunci *remote state* S3 khusus (`grafana/terraform.tfstate`).
+  - [`grafana1/ec2.tf`](grafana1/ec2.tf) — Menaik taraf `node1` (pelayan pemantauan) kepada `t3.small` (volum akar `16 GB`) sambil mengekalkan `node2` dan `node3` pada `t3.micro`.
+  - [`grafana1/security.tf`](grafana1/security.tf) — Membuka port TCP `3000` untuk antara muka web Grafana yang dihadkan kepada IP awam anda (`/32`).
+  - [`grafana1/prometheus.yaml`](grafana1/prometheus.yaml) — Fail konfigurasi Prometheus (`scrape_interval: 15s`) yang mensasarkan `localhost:9090` dan nod `node_exporter` peribadi (`:9100`).
+  - [`grafana1/compose.yaml`](grafana1/compose.yaml) — Menakrifkan tindanan Docker Compose dengan `prom/prometheus` (port `9090`, *bind mount* `./prometheus.yaml`) dan `grafana/grafana` (port `3000`, volum bernama kekal `grafana-data:/var/lib/grafana`) dengan dasar `restart: unless-stopped`.
+  - [`grafana1/playbook-stack.yaml`](grafana1/playbook-stack.yaml) — Memasang Docker pada `node1` menggunakan peranan Ansible Galaxy `geerlingguy.docker` (menambah `ubuntu` ke dalam `docker_users`), mencipta direktori `/opt/monitoring`, menyalin `prometheus.yaml` dan `compose.yaml`, lalu melancarkan kontena melalui `docker compose up -d`.
+  - [`grafana1/playbook-exporter.yaml`](grafana1/playbook-exporter.yaml) — Memasang `node_exporter` pada semua nod melalui `prometheus.prometheus.node_exporter`.
+
+```bash
+# Pasang koleksi & peranan Ansible Galaxy yang diperlukan
+ansible-galaxy collection install prometheus.prometheus
+ansible-galaxy role install geerlingguy.docker
+
+# Langkah 6.1 — Prometheus + node_exporter (prometheus1/)
+cd prometheus1
+terraform init && terraform apply
+ansible-playbook playbook-exporter.yaml
+ansible-playbook playbook-prometheus.yaml
+
+# Langkah 6.2 — Tindanan Docker Compose Prometheus + Grafana (grafana1/)
+cd ../grafana1
+terraform init && terraform apply
+ansible-playbook playbook-exporter.yaml
+ansible-playbook playbook-stack.yaml
+```
+
 ### Prasyarat & Peralatan Digunakan
 - **Git** — Kawalan versi & kolaborasi GitHub
 - **AWS CLI** + **Session Manager Plugin** — Pengurusan AWS & akses SSM tanpa kunci SSH
 - **Docker** & **Docker Compose** — Binaan kontena & tindanan berbilang kontena
 - **Terraform (`>= 1.15`)** — Penyediaan infrastruktur AWS secara deklaratif (`ap-southeast-1`)
-- **Ansible** + **Kunci SSH (`~/.ssh/id_ed25519`)** — Pengurusan konfigurasi berbilang nod
+- **Ansible** + **Ansible Galaxy** + **Kunci SSH (`~/.ssh/id_ed25519`)** — Pengurusan konfigurasi berbilang nod & peranan komuniti (`prometheus.prometheus`, `geerlingguy.docker`)
+- **Prometheus & Grafana** — Pengumpulan metrik (`node_exporter`), graf PromQL, dan papan pemuka pemantauan
