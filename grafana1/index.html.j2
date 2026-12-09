@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ site_title }} — {{ ansible_facts['hostname'] }}</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: rgba(10, 12, 16, 0.78);
+      --card: rgba(16, 19, 26, 0.76);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hover: rgba(56, 189, 248, 0.48);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --mx: 50%;
+      --my: 50%;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      position: relative;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      background-color: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Animated Cloud Environment Backdrop */
+    .cloud-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 55% at 50% 100%, rgba(14, 165, 233, 0.14), transparent 70%),
+        radial-gradient(ellipse 60% 45% at 15% 15%, rgba(56, 189, 248, 0.08), transparent 65%),
+        radial-gradient(ellipse 55% 40% at 85% 20%, rgba(99, 102, 241, 0.09), transparent 65%),
+        #000000;
+    }
+
+    /* Mouse-reactive atmospheric spotlight */
+    .mouse-glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        460px circle at var(--mx) var(--my),
+        rgba(56, 189, 248, 0.18),
+        rgba(99, 102, 241, 0.07) 40%,
+        transparent 72%
+      );
+      transition: opacity 0.35s ease;
+    }
+
+    /* Interactive cloud-node constellation canvas */
+    #cloud-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Subtle cloud-infrastructure coordinate grid illuminated by mouse */
+    .cloud-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle 420px at var(--mx) var(--my), rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.28) 65%, transparent 100%);
+      -webkit-mask-image: radial-gradient(circle 420px at var(--mx) var(--my), rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.28) 65%, transparent 100%);
+    }
+
+    /* Atmospheric breathing mist */
+    .mist {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.35;
+      animation: mist-float 16s ease-in-out infinite alternate;
+    }
+
+    .mist-1 {
+      width: 520px;
+      height: 260px;
+      background: rgba(56, 189, 248, 0.22);
+      top: -60px;
+      left: -80px;
+    }
+
+    .mist-2 {
+      width: 480px;
+      height: 240px;
+      background: rgba(99, 102, 241, 0.22);
+      bottom: -80px;
+      right: -60px;
+      animation-delay: -7s;
+    }
+
+    @keyframes mist-float {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.26; }
+      100% { transform: translate(45px, 25px) scale(1.12); opacity: 0.42; }
+    }
+
+    /* Drifting SVG Clouds with mouse parallax wrapper */
+    .cloud-parallax {
+      position: absolute;
+      inset: -40px;
+      will-change: transform;
+    }
+
+    .cloud {
+      position: absolute;
+      left: -35%;
+      will-change: transform;
+      animation: cloud-drift linear infinite;
+    }
+
+    .cloud svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.14));
+    }
+
+    .cloud-1 {
+      top: 8%;
+      width: 340px;
+      opacity: 0.22;
+      animation-duration: 52s;
+      animation-delay: -10s;
+    }
+
+    .cloud-2 {
+      top: 24%;
+      width: 460px;
+      opacity: 0.16;
+      animation-duration: 74s;
+      animation-delay: -38s;
+    }
+
+    .cloud-3 {
+      top: 58%;
+      width: 380px;
+      opacity: 0.18;
+      animation-duration: 60s;
+      animation-delay: -22s;
+    }
+
+    .cloud-4 {
+      top: 76%;
+      width: 520px;
+      opacity: 0.14;
+      animation-duration: 86s;
+      animation-delay: -55s;
+    }
+
+    .cloud-5 {
+      top: 40%;
+      width: 260px;
+      opacity: 0.2;
+      animation-duration: 44s;
+      animation-delay: -4s;
+    }
+
+    @keyframes cloud-drift {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(155vw); }
+    }
+
+    /* Main Dashboard Container */
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 800px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 2rem 2rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.4rem;
+    }
+
+    .eyebrow svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    h1 {
+      font-size: clamp(1.65rem, 3vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+
+    .owner {
+      margin-top: 0.35rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .owner strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.48rem 0.95rem;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 1rem;
+      padding: 1.75rem 2rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem 1.25rem;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-hover);
+      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.1);
+    }
+
+    .label {
+      font-size: 0.73rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+    }
+
+    .value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: #ffffff;
+      word-break: break-word;
+    }
+
+    .sub {
+      margin-top: 0.3rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .footer {
+      padding: 1.1rem 2rem;
+      border-top: 1px solid var(--border);
+      background: rgba(5, 7, 10, 0.75);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 520px) {
+      .header, .grid, .footer {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cloud, .mist, .status-dot {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="cloud-scene" aria-hidden="true">
+    <div class="cloud-grid"></div>
+    <div class="mouse-glow"></div>
+    <div class="mist mist-1"></div>
+    <div class="mist mist-2"></div>
+
+    <div class="cloud-parallax" id="cloud-back">
+      <div class="cloud cloud-2">
+        <svg viewBox="0 0 240 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M44 88H198C217 88 232 73 232 55C232 39 220 26 204 23C196 10 181 2 164 2C142 2 124 16 118 35C112 31 104 29 96 29C76 29 60 44 58 63C54 62 49 61 44 61C27 61 14 73 14 88H44Z" fill="url(#cgrad2)" />
+          <defs>
+            <linearGradient id="cgrad2" x1="14" y1="2" x2="232" y2="88" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#818cf8" stop-opacity="0.65" />
+              <stop offset="1" stop-color="#0f172a" stop-opacity="0.2" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="cloud cloud-4">
+        <svg viewBox="0 0 240 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M44 88H198C217 88 232 73 232 55C232 39 220 26 204 23C196 10 181 2 164 2C142 2 124 16 118 35C112 31 104 29 96 29C76 29 60 44 58 63C54 62 49 61 44 61C27 61 14 73 14 88H44Z" fill="url(#cgrad4)" />
+          <defs>
+            <linearGradient id="cgrad4" x1="14" y1="2" x2="232" y2="88" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#38bdf8" stop-opacity="0.45" />
+              <stop offset="1" stop-color="#1e1b4b" stop-opacity="0.2" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </div>
+
+    <div class="cloud-parallax" id="cloud-front">
+      <div class="cloud cloud-1">
+        <svg viewBox="0 0 240 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M52 86H192C213 86 230 70 230 50C230 32 216 17 198 15C191 6 179 0 165 0C147 0 131 11 125 27C119 23 111 21 103 21C83 21 67 36 65 55C61 54 57 53 52 53C33 53 18 67 18 84C18 85 18 86 18 86H52Z" fill="url(#cgrad1)" />
+          <defs>
+            <linearGradient id="cgrad1" x1="18" y1="0" x2="230" y2="86" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#38bdf8" stop-opacity="0.7" />
+              <stop offset="1" stop-color="#1e293b" stop-opacity="0.25" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="cloud cloud-3">
+        <svg viewBox="0 0 240 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M52 86H192C213 86 230 70 230 50C230 32 216 17 198 15C191 6 179 0 165 0C147 0 131 11 125 27C119 23 111 21 103 21C83 21 67 36 65 55C61 54 57 53 52 53C33 53 18 67 18 84C18 85 18 86 18 86H52Z" fill="url(#cgrad3)" />
+          <defs>
+            <linearGradient id="cgrad3" x1="18" y1="0" x2="230" y2="86" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#7dd3fc" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#0f172a" stop-opacity="0.18" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="cloud cloud-5">
+        <svg viewBox="0 0 240 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M52 86H192C213 86 230 70 230 50C230 32 216 17 198 15C191 6 179 0 165 0C147 0 131 11 125 27C119 23 111 21 103 21C83 21 67 36 65 55C61 54 57 53 52 53C33 53 18 67 18 84C18 85 18 86 18 86H52Z" fill="url(#cgrad5)" />
+          <defs>
+            <linearGradient id="cgrad5" x1="18" y1="0" x2="230" y2="86" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#bae6fd" stop-opacity="0.5" />
+              <stop offset="1" stop-color="#09090b" stop-opacity="0.15" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </div>
+
+    <canvas id="cloud-canvas"></canvas>
+  </div>
+
+  <main class="container">
+    <header class="header">
+      <div>
+        <div class="eyebrow">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 19h11a4.5 4.5 0 0 0 .9-8.9A6 6 0 0 0 6.8 8.2 4 4 0 0 0 6.5 19Z" />
+          </svg>
+          Persekitaran Awan &bull; Pelayan Web
+        </div>
+        <h1>{{ site_title }}</h1>
+        <p class="owner">Pemilik: <strong>{{ site_owner }}</strong></p>
+      </div>
+      <div class="status-badge">
+        <span class="status-dot"></span>
+        <span>Aktif &bull; Port {{ web_port | default(80) }}</span>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="Maklumat pelayan">
+      <article class="card">
+        <div class="label">Nama Server</div>
+        <div class="value">{{ ansible_facts['hostname'] }}</div>
+        <div class="sub">{{ ansible_facts['fqdn'] | default(ansible_facts['hostname']) }}</div>
+      </article>
+
+      <article class="card">
+        <div class="label">Alamat IP</div>
+        <div class="value">{{ ansible_facts['default_ipv4']['address'] }}</div>
+        <div class="sub">Antara muka: {{ ansible_facts['default_ipv4']['interface'] | default('N/A') }}</div>
+      </article>
+
+      <article class="card">
+        <div class="label">Memori</div>
+        <div class="value">{{ ansible_facts['memtotal_mb'] }} MB</div>
+        <div class="sub">vCPU: {{ ansible_facts['processor_vcpus'] | default('N/A') }}</div>
+      </article>
+
+      <article class="card">
+        <div class="label">Sistem Operasi</div>
+        <div class="value">{{ ansible_facts['distribution'] | default('Linux') }} {{ ansible_facts['distribution_version'] | default('') }}</div>
+        <div class="sub">Kernel {{ ansible_facts['kernel'] | default('N/A') }}</div>
+      </article>
+
+      <article class="card">
+        <div class="label">Seni Bina</div>
+        <div class="value">{{ ansible_facts['architecture'] | default('N/A') }}</div>
+        <div class="sub">Nginx Web Server</div>
+      </article>
+
+      <article class="card">
+        <div class="label">Dikemas Kini</div>
+        <div class="value">{{ (ansible_facts['date_time'] | default({})).get('date', 'N/A') }}</div>
+        <div class="sub">{{ (ansible_facts['date_time'] | default({})).get('time', '') }} {{ (ansible_facts['date_time'] | default({})).get('tz', '') }}</div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>Disediakan secara automatik dengan <span class="pill">Ansible</span></span>
+      <span>Nod: {{ inventory_hostname | default(ansible_facts['hostname']) }}</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const canvas = document.getElementById('cloud-canvas');
+      const ctx = canvas.getContext('2d');
+      const root = document.documentElement;
+      const cloudBack = document.getElementById('cloud-back');
+      const cloudFront = document.getElementById('cloud-front');
+
+      let width = 0;
+      let height = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const mouse = {
+        x: window.innerWidth * 0.5,
+        y: window.innerHeight * 0.5,
+        tx: window.innerWidth * 0.5,
+        ty: window.innerHeight * 0.5,
+        active: false
+      };
+
+      const nodes = [];
+      const ripples = [];
+      const LINK_DIST = 140;
+      const MOUSE_RADIUS = 190;
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const targetCount = Math.max(36, Math.min(85, Math.floor((width * height) / 18000)));
+        while (nodes.length < targetCount) {
+          nodes.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.45,
+            vy: (Math.random() - 0.5) * 0.45,
+            r: Math.random() * 1.8 + 1.0,
+            hue: Math.random() > 0.35 ? '56, 189, 248' : '129, 140, 248'
+          });
+        }
+        if (nodes.length > targetCount) {
+          nodes.length = targetCount;
+        }
+      }
+
+      window.addEventListener('resize', resize, { passive: true });
+      resize();
+
+      window.addEventListener('pointermove', function (e) {
+        mouse.tx = e.clientX;
+        mouse.ty = e.clientY;
+        mouse.active = true;
+        root.style.setProperty('--mx', e.clientX + 'px');
+        root.style.setProperty('--my', e.clientY + 'px');
+      }, { passive: true });
+
+      window.addEventListener('pointerleave', function () {
+        mouse.active = false;
+      }, { passive: true });
+
+      window.addEventListener('pointerdown', function (e) {
+        if (reducedMotion) return;
+        ripples.push({
+          x: e.clientX,
+          y: e.clientY,
+          r: 8,
+          maxR: 220,
+          alpha: 0.6
+        });
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          const dx = n.x - e.clientX;
+          const dy = n.y - e.clientY;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist < 220) {
+            const push = (1 - dist / 220) * 3.4;
+            n.vx += (dx / dist) * push;
+            n.vy += (dy / dist) * push;
+          }
+        }
+      }, { passive: true });
+
+      if (reducedMotion) {
+        return;
+      }
+
+      function animate() {
+        mouse.x += (mouse.tx - mouse.x) * 0.08;
+        mouse.y += (mouse.ty - mouse.y) * 0.08;
+
+        const nx = (mouse.x / (width || 1) - 0.5);
+        const ny = (mouse.y / (height || 1) - 0.5);
+        cloudBack.style.transform = 'translate3d(' + (-nx * 24).toFixed(1) + 'px, ' + (-ny * 16).toFixed(1) + 'px, 0)';
+        cloudFront.style.transform = 'translate3d(' + (-nx * 46).toFixed(1) + 'px, ' + (-ny * 28).toFixed(1) + 'px, 0)';
+
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+
+          if (mouse.active) {
+            const dx = mouse.x - n.x;
+            const dy = mouse.y - n.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 1 && dist < MOUSE_RADIUS) {
+              const force = (1 - dist / MOUSE_RADIUS) * 0.085;
+              if (dist < 70) {
+                n.vx -= (dx / dist) * force * 2.2;
+                n.vy -= (dy / dist) * force * 2.2;
+              } else {
+                n.vx += (dx / dist) * force * 0.6;
+                n.vy += (dy / dist) * force * 0.6;
+              }
+            }
+          }
+
+          n.vx *= 0.985;
+          n.vy *= 0.985;
+          n.x += n.vx;
+          n.y += n.vy;
+
+          if (n.x < -10) n.x = width + 10;
+          if (n.x > width + 10) n.x = -10;
+          if (n.y < -10) n.y = height + 10;
+          if (n.y > height + 10) n.y = -10;
+
+          if (Math.hypot(n.vx, n.vy) < 0.14) {
+            n.vx += (Math.random() - 0.5) * 0.04;
+            n.vy += (Math.random() - 0.5) * 0.04;
+          }
+        }
+
+        // Draw node-to-node links
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            const dist = Math.hypot(a.x - b.x, a.y - b.y);
+            if (dist < LINK_DIST) {
+              const alpha = (1 - dist / LINK_DIST) * 0.22;
+              ctx.strokeStyle = 'rgba(56, 189, 248, ' + alpha.toFixed(3) + ')';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+          }
+
+          // Draw cursor-to-node links
+          if (mouse.active) {
+            const mDist = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+            if (mDist < MOUSE_RADIUS) {
+              const alpha = (1 - mDist / MOUSE_RADIUS) * 0.55;
+              ctx.strokeStyle = 'rgba(125, 211, 252, ' + alpha.toFixed(3) + ')';
+              ctx.lineWidth = 1.15;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.stroke();
+            }
+          }
+
+          // Draw node glow dot
+          ctx.fillStyle = 'rgba(' + a.hue + ', 0.85)';
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Draw click shockwave ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += 5.5;
+          rp.alpha *= 0.94;
+          if (rp.r >= rp.maxR || rp.alpha <= 0.02) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          ctx.strokeStyle = 'rgba(56, 189, 248, ' + rp.alpha.toFixed(3) + ')';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
